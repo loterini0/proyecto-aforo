@@ -1,0 +1,42 @@
+[
+  {"id":"tab1","type":"tab","label":"Aforo","disabled":false,"info":"Recibe eventos por MQTT y los guarda en SQLite"},
+  {"id":"d_flow","type":"tab","label":"Dashboard","disabled":false,"info":"Dashboard en vivo, comandos y analisis"},
+
+  {"id":"broker1","type":"mqtt-broker","name":"HiveMQ","broker":"broker.hivemq.com","port":"1883","clientid":"","autoConnect":true,"usetls":false,"protocolVersion":"4","keepalive":"60","cleansession":true},
+  {"id":"db1","type":"sqlitedb","db":"C:/aforo/aforo.db","mode":"RWC"},
+
+  {"id":"in1","type":"mqtt in","z":"tab1","name":"Eventos","topic":"uni/aforo/juan-lotero-7x/evento","qos":"0","datatype":"json","broker":"broker1","x":130,"y":80,"wires":[["fn1"]]},
+  {"id":"fn1","type":"function","z":"tab1","name":"Preparar insert","func":"const p = msg.payload;\nconst validos = ['entrada','salida','reset','config','inicio'];\nif (!p || !validos.includes(p.tipo)) return null;\nmsg.params = {\n  $tipo: p.tipo,\n  $aforo: Number(p.aforo) || 0,\n  $max: Number(p.max) || 0\n};\nreturn msg;","outputs":1,"x":340,"y":80,"wires":[["sqlins"]]},
+  {"id":"sqlins","type":"sqlite","z":"tab1","mydb":"db1","sqlquery":"prepared","sql":"INSERT INTO eventos (tipo, aforo, max, ts) VALUES ($tipo, $aforo, $max, datetime('now','localtime'))","name":"Guardar evento","x":560,"y":80,"wires":[["dbg1"]]},
+  {"id":"dbg1","type":"debug","z":"tab1","name":"guardado","active":true,"tosidebar":true,"complete":"payload","x":760,"y":80,"wires":[]},
+  {"id":"inj1","type":"inject","z":"tab1","name":"Crear tabla (al iniciar)","props":[{"p":"payload"}],"repeat":"","crontab":"","once":true,"onceDelay":"1","topic":"","payload":"","payloadType":"date","x":150,"y":180,"wires":[["sqlcreate"]]},
+  {"id":"sqlcreate","type":"sqlite","z":"tab1","mydb":"db1","sqlquery":"fixed","sql":"CREATE TABLE IF NOT EXISTS eventos (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, aforo INTEGER, max INTEGER, ts TEXT)","name":"Crear tabla","x":400,"y":180,"wires":[[]]},
+  {"id":"inj2","type":"inject","z":"tab1","name":"Ver ultimos 10","props":[{"p":"payload"}],"repeat":"","crontab":"","once":false,"topic":"","payload":"","payloadType":"date","x":140,"y":260,"wires":[["sqlsel"]]},
+  {"id":"sqlsel","type":"sqlite","z":"tab1","mydb":"db1","sqlquery":"fixed","sql":"SELECT * FROM eventos ORDER BY id DESC LIMIT 10","name":"Consultar","x":380,"y":260,"wires":[["dbg2"]]},
+  {"id":"dbg2","type":"debug","z":"tab1","name":"consulta","active":true,"tosidebar":true,"complete":"payload","x":580,"y":260,"wires":[]},
+
+  {"id":"d_tab","type":"ui_tab","name":"Aforo","icon":"dashboard","order":1},
+  {"id":"d_grp","type":"ui_group","name":"Control de aforo","tab":"d_tab","order":1,"disp":true,"width":"6","collapse":false},
+  {"id":"a_grp","type":"ui_group","name":"Analisis","tab":"d_tab","order":2,"disp":true,"width":"6","collapse":false},
+
+  {"id":"d_in_estado","type":"mqtt in","z":"d_flow","name":"Estado","topic":"uni/aforo/juan-lotero-7x/estado","qos":"0","datatype":"auto","broker":"broker1","x":120,"y":60,"wires":[["d_gauge"]]},
+  {"id":"d_gauge","type":"ui_gauge","z":"d_flow","name":"Aforo","group":"d_grp","order":1,"width":6,"height":4,"gtype":"gage","title":"Aforo actual","label":"personas","format":"{{value}}","min":0,"max":10,"colors":["#00b500","#e6e600","#ca3838"],"seg1":"","seg2":"","x":330,"y":60,"wires":[]},
+
+  {"id":"d_in_evento","type":"mqtt in","z":"d_flow","name":"Eventos","topic":"uni/aforo/juan-lotero-7x/evento","qos":"0","datatype":"json","broker":"broker1","x":120,"y":140,"wires":[["d_fn_evento"]]},
+  {"id":"d_fn_evento","type":"function","z":"d_flow","name":"Texto y grafica","func":"const p = msg.payload;\nif (!p || !p.tipo) return null;\nreturn [\n  { payload: p.tipo.toUpperCase() + ' - ' + p.aforo + '/' + p.max },\n  { payload: Number(p.aforo), topic: 'aforo' }\n];","outputs":2,"x":330,"y":140,"wires":[["d_text"],["d_chart"]]},
+  {"id":"d_text","type":"ui_text","z":"d_flow","group":"d_grp","order":2,"width":6,"height":1,"name":"","label":"Ultimo evento","format":"{{msg.payload}}","layout":"row-spread","x":560,"y":120,"wires":[]},
+  {"id":"d_chart","type":"ui_chart","z":"d_flow","name":"Ocupacion","group":"d_grp","order":3,"width":6,"height":4,"label":"Ocupacion en el tiempo","chartType":"line","legend":"false","xformat":"HH:mm:ss","interpolate":"step","nodata":"Sin datos","dot":false,"ymin":"0","ymax":"","removeOlder":1,"removeOlderPoints":"","removeOlderUnit":"3600","cutout":0,"useOneColor":false,"useUTC":false,"colors":["#1f77b4","#aec7e8","#ff7f0e","#2ca02c","#98df8a","#d62728","#ff9896","#9467bd","#c5b0d5"],"outputs":1,"useDifferentColor":false,"className":"","x":560,"y":170,"wires":[[]]},
+
+  {"id":"d_btn_reset","type":"ui_button","z":"d_flow","name":"","group":"d_grp","order":4,"width":3,"height":1,"passthru":false,"label":"Reiniciar contador","tooltip":"","color":"","bgcolor":"","className":"","icon":"","payload":"reset","payloadType":"str","topic":"","topicType":"str","x":140,"y":250,"wires":[["d_out"]]},
+  {"id":"d_num_max","type":"ui_numeric","z":"d_flow","name":"","label":"Aforo maximo","tooltip":"","group":"d_grp","order":5,"width":3,"height":1,"wrap":false,"passthru":false,"topic":"","topicType":"str","format":"{{value}}","min":1,"max":50,"step":1,"className":"","x":140,"y":310,"wires":[["d_fn_max"]]},
+  {"id":"d_fn_max","type":"function","z":"d_flow","name":"Armar comando max","func":"msg.payload = 'max:' + msg.payload;\nreturn msg;","outputs":1,"x":360,"y":310,"wires":[["d_out"]]},
+  {"id":"d_out","type":"mqtt out","z":"d_flow","name":"Comando","topic":"uni/aforo/juan-lotero-7x/comando","qos":"0","retain":"false","broker":"broker1","x":590,"y":280,"wires":[]},
+
+  {"id":"a_inj","type":"inject","z":"d_flow","name":"Actualizar cada 10 s","props":[{"p":"payload"}],"repeat":"10","crontab":"","once":true,"onceDelay":"3","topic":"","payload":"","payloadType":"date","x":150,"y":420,"wires":[["a_sql_hora","a_sql_stats"]]},
+  {"id":"a_sql_hora","type":"sqlite","z":"d_flow","mydb":"db1","sqlquery":"fixed","sql":"SELECT strftime('%H', ts) AS hora, COUNT(*) AS entradas FROM eventos WHERE tipo = 'entrada' GROUP BY hora ORDER BY hora","name":"Entradas por hora","x":390,"y":390,"wires":[["a_fn_hora"]]},
+  {"id":"a_fn_hora","type":"function","z":"d_flow","name":"Formato barras","func":"const rows = Array.isArray(msg.payload) ? msg.payload : [];\nif (rows.length === 0) return null;\nreturn { payload: [{\n  series: ['Entradas'],\n  data: [rows.map(r => r.entradas)],\n  labels: rows.map(r => r.hora + ':00')\n}] };","outputs":1,"x":610,"y":390,"wires":[["a_chart"]]},
+  {"id":"a_chart","type":"ui_chart","z":"d_flow","name":"Horas pico","group":"a_grp","order":1,"width":6,"height":4,"label":"Entradas por hora (horas pico)","chartType":"bar","legend":"false","xformat":"HH:mm:ss","interpolate":"linear","nodata":"Sin datos","dot":false,"ymin":"0","ymax":"","removeOlder":1,"removeOlderPoints":"","removeOlderUnit":"3600","cutout":0,"useOneColor":false,"useUTC":false,"colors":["#1f77b4","#aec7e8","#ff7f0e","#2ca02c","#98df8a","#d62728","#ff9896","#9467bd","#c5b0d5"],"outputs":1,"useDifferentColor":false,"className":"","x":820,"y":390,"wires":[[]]},
+  {"id":"a_sql_stats","type":"sqlite","z":"d_flow","mydb":"db1","sqlquery":"fixed","sql":"SELECT SUM(tipo = 'entrada') AS entradas, SUM(tipo = 'salida') AS salidas, MAX(aforo) AS pico, ROUND(AVG(aforo), 1) AS promedio FROM eventos WHERE tipo IN ('entrada','salida')","name":"Resumen","x":360,"y":460,"wires":[["a_fn_stats"]]},
+  {"id":"a_fn_stats","type":"function","z":"d_flow","name":"Texto resumen","func":"const r = (msg.payload && msg.payload[0]) || {};\nif (r.entradas === null || r.entradas === undefined) return null;\nmsg.payload = 'Entradas: ' + r.entradas + ' | Salidas: ' + r.salidas + ' | Pico: ' + r.pico + ' | Promedio: ' + r.promedio;\nreturn msg;","outputs":1,"x":590,"y":460,"wires":[["a_text"]]},
+  {"id":"a_text","type":"ui_text","z":"d_flow","group":"a_grp","order":2,"width":6,"height":2,"name":"","label":"Resumen","format":"{{msg.payload}}","layout":"col-center","x":800,"y":460,"wires":[]}
+]

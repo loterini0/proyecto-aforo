@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "author": "Proyecto aforo IoT",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "sonarA", "top": -160, "left": 120, "attrs": { "distance": "200" } },
+    { "type": "wokwi-hc-sr04", "id": "sonarB", "top": -160, "left": 300, "attrs": { "distance": "200" } },
+    { "type": "wokwi-lcd1602", "id": "lcd1", "top": 200, "left": 0, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-led", "id": "ledV", "top": -120, "left": -150, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "ledR", "top": -120, "left": -90, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "rV", "top": -50, "left": -150, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rR", "top": -50, "left": -90, "attrs": { "value": "220" } },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": -170, "left": -30, "attrs": { "volume": "0.1" } },
+    { "type": "wokwi-pushbutton", "id": "btn1", "top": 120, "left": -170, "attrs": { "color": "green" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+
+    [ "sonarA:VCC", "esp:VIN", "red", [ "v0" ] ],
+    [ "sonarA:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "sonarA:TRIG", "esp:D5", "green", [ "v0" ] ],
+    [ "sonarA:ECHO", "esp:D18", "green", [ "v0" ] ],
+
+    [ "sonarB:VCC", "esp:VIN", "red", [ "v0" ] ],
+    [ "sonarB:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "sonarB:TRIG", "esp:D19", "green", [ "v0" ] ],
+    [ "sonarB:ECHO", "esp:D23", "green", [ "v0" ] ],
+
+    [ "lcd1:VCC", "esp:VIN", "red", [ "h0" ] ],
+    [ "lcd1:GND", "esp:GND.1", "black", [ "h0" ] ],
+    [ "lcd1:SDA", "esp:D21", "green", [ "h0" ] ],
+    [ "lcd1:SCL", "esp:D22", "green", [ "h0" ] ],
+
+    [ "esp:D25", "rV:1", "green", [ "h0" ] ],
+    [ "rV:2", "ledV:A", "green", [ "v0" ] ],
+    [ "ledV:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:D26", "rR:1", "green", [ "h0" ] ],
+    [ "rR:2", "ledR:A", "green", [ "v0" ] ],
+    [ "ledR:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:D27", "bz1:2", "green", [ "h0" ] ],
+    [ "bz1:1", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:D14", "btn1:1.r", "green", [ "h0" ] ],
+    [ "btn1:2.r", "esp:GND.1", "black", [ "h0" ] ]
+  ],
+  "dependencies": {}
+}
